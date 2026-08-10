@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: payledger-db
+    ports:
+      - "${PAYLEDGER_DB_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: ${PAYLEDGER_DB_NAME:-payledger}
+      POSTGRES_USER: ${PAYLEDGER_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${PAYLEDGER_DB_PASSWORD:-postgres}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: payledger-app
+    ports:
+      - "8080:8080"
+    env_file:
+      - ./backend/.env
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PAYLEDGER_DB_HOST: db
+      PAYLEDGER_DB_PORT: ${PAYLEDGER_DB_PORT:-5432}
+      PAYLEDGER_DB_NAME: ${PAYLEDGER_DB_NAME:-payledger}
+      PAYLEDGER_DB_USER: ${PAYLEDGER_DB_USER:-postgres}
+      PAYLEDGER_DB_PASSWORD: ${PAYLEDGER_DB_PASSWORD:-postgres}
+      PAYLEDGER_JWT_SECRET: ${PAYLEDGER_JWT_SECRET:-c3VwZXItc2VjcmV0LWtleS10aGF0LWlzLWF0LWxlYXN0LTI1Ni1iaXRzLWxvbmctYW5kLXNlY3VyZS1mb3ItcGF5bGVkZ2VyLXdhbGxldA==}
+
+volumes:
+  postgres_data:
